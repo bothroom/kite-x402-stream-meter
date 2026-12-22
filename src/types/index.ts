@@ -3,9 +3,26 @@
  * Compatible with KiteAI x402 Protocol Specifications (eip155:2368)
  */
 
+/**
+ * Supported Kite networks for x402 payment requirements.
+ *
+ * `kite-testnet` maps to chainId 2368; `kite-mainnet` is reserved for
+ * production settlement once the mainnet deployment is finalized.
+ */
+export type X402Network = "kite-testnet" | "kite-mainnet";
+
+/**
+ * Lifecycle status of an agent execution record.
+ *
+ * - `PENDING`: execution submitted, awaiting x402 verification.
+ * - `VERIFIED`: payment receipt validated and execution accepted.
+ * - `FAILED`: verification or settlement failed.
+ */
+export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
+
 export interface X402PaymentRequirement {
   scheme: "x402";
-  network: "kite-testnet" | "kite-mainnet";
+  network: X402Network;
   chainId: number; // 2368 for Kite Testnet
   payee: string;
   amount: bigint;
@@ -34,7 +51,7 @@ export interface AgentConfig {
 
 export interface ExecutionRecord {
   id: string;
-  status: "PENDING" | "VERIFIED" | "FAILED";
+  status: ExecutionStatus;
   timestamp: number;
   payloadDigest: string;
   receipt?: X402Receipt;
