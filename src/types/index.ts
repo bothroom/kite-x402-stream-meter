@@ -67,6 +67,15 @@ const EXPECTED_CHAIN_IDS: Record<X402Network, number> = {
 };
 
 /**
+ * Returns true when `value` is a string containing at least one non-whitespace
+ * character. Centralizes the trimmed-string checks used throughout payment
+ * requirement validation.
+ */
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/**
  * Type guard validating the structural and semantic invariants of an
  * `X402PaymentRequirement`. Guards against malformed or hostile payloads
  * (e.g. zero/negative amounts, expired requirements, chainId mismatch).
@@ -88,18 +97,15 @@ export function isValidPaymentRequirement(
     return false;
   }
 
-  if (typeof requirement.payee !== "string" || requirement.payee.trim() === "") {
+  if (!isNonEmptyString(requirement.payee)) {
     return false;
   }
 
-  if (
-    typeof requirement.tokenAddress !== "string" ||
-    requirement.tokenAddress.trim() === ""
-  ) {
+  if (!isNonEmptyString(requirement.tokenAddress)) {
     return false;
   }
 
-  if (typeof requirement.nonce !== "string" || requirement.nonce.trim() === "") {
+  if (!isNonEmptyString(requirement.nonce)) {
     return false;
   }
 
