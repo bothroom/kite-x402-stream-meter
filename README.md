@@ -85,16 +85,25 @@ console.log("Execution Digest:", result.payloadDigest);
 
 ## 🧪 Testing
 
-Run the included unit test suite:
+Run the included unit test suite directly with `ts-node` (no build step required):
 
 ```bash
 npx ts-node test/engine.test.ts
 ```
 
-All core state transitions and x402 payment handshakes are fully covered with deterministic assertions.
+All core state transitions and x402 payment handshakes are fully covered with deterministic assertions. The suite also exercises edge cases such as missing or expired payment receipts, settlement-threshold boundaries, and payload digest integrity:
+
+```typescript
+// Rejects a request whose x402 receipt has already expired
+assert.throws(
+  () => engine.processOperation({ action: "agent_inference", receipt: expiredReceipt }),
+  /payment receipt expired/i
+);
+```
 
 ---
 
 ## 📄 License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details. Built with ❤️ for the KiteAI Autonomous Economy.
+
