@@ -3,6 +3,22 @@ import { X402StreamMeter } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+function buildRequirement(
+  overrides: Partial<X402PaymentRequirement> = {}
+): X402PaymentRequirement {
+  return {
+    scheme: "x402",
+    network: "kite-testnet",
+    chainId: 2368,
+    payee: "0x2222222222222222222222222222222222222222",
+    amount: 500000n,
+    tokenAddress: "0x0000000000000000000000000000000000000000",
+    nonce: "nonce-9988",
+    expiry: Date.now() + 60000,
+    ...overrides,
+  };
+}
+
 function runTests() {
   console.log("Running test suite for kite-x402-stream-meter...");
 
@@ -24,27 +40,17 @@ function runTests() {
 
   // Test 2: x402 receipt generation & verification
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
-  const requirement: X402PaymentRequirement = {
-    scheme: "x402",
-    network: "kite-testnet",
-    chainId: 2368,
-    payee: "0x2222222222222222222222222222222222222222",
-    amount: 500000n,
-    tokenAddress: "0x0000000000000000000000000000000000000000",
-    nonce: "nonce-9988",
-    expiry: Date.now() + 60000,
-  };
+  const requirement: X402PaymentRequirement = buildRequirement();
 
   const receipt = handler.generateReceipt(requirement);
   assert.strictEqual(receipt.payer, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 2b: Expired requirement must be rejected
-  const expiredRequirement: X402PaymentRequirement = {
-    ...requirement,
+  const expiredRequirement: X402PaymentRequirement = buildRequirement({
     nonce: "nonce-9989",
     expiry: Date.now() - 1000,
-  };
+  });
   const expiredReceipt = handler.generateReceipt(expiredRequirement);
   assert.strictEqual(handler.verifyReceipt(expiredReceipt, expiredRequirement), false);
 
