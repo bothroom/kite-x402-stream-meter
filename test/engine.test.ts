@@ -54,6 +54,13 @@ function runTests() {
   const expiredReceipt = handler.generateReceipt(expiredRequirement);
   assert.strictEqual(handler.verifyReceipt(expiredReceipt, expiredRequirement), false);
 
+  // Test 2c: Receipt with mismatched payer must be rejected
+  const tamperedReceipt = {
+    ...receipt,
+    payer: "0x9999999999999999999999999999999999999999",
+  };
+  assert.strictEqual(handler.verifyReceipt(tamperedReceipt, requirement), false);
+
   // Test 3: Verified operation processing
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
