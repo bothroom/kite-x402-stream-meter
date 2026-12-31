@@ -20,6 +20,24 @@ export type X402Network = "kite-testnet" | "kite-mainnet";
  */
 export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
 
+/**
+ * A single x402 payment requirement advertised by a payee.
+ *
+ * Every field is validated by {@link isValidPaymentRequirement} before the
+ * requirement is trusted for verification or settlement. Field semantics:
+ *
+ * - `scheme`: must be the literal `"x402"`.
+ * - `network`: one of the {@link X402Network} values; determines the expected
+ *   `chainId` (see `EXPECTED_CHAIN_IDS`).
+ * - `chainId`: must equal the chainId expected for `network` (2368 on Kite).
+ * - `payee`: non-empty address receiving the payment.
+ * - `amount`: payment amount in the token's smallest unit (base units), as a
+ *   positive `bigint`. Zero or negative values are rejected.
+ * - `tokenAddress`: non-empty address of the ERC-20 token used for settlement.
+ * - `nonce`: non-empty unique value used to prevent replay of the requirement.
+ * - `expiry`: absolute expiration time as a Unix timestamp in **milliseconds**;
+ *   requirements with `expiry <= now` are considered expired and invalid.
+ */
 export interface X402PaymentRequirement {
   scheme: "x402";
   network: X402Network;
@@ -31,6 +49,13 @@ export interface X402PaymentRequirement {
   expiry: number;
 }
 
+/**
+ * Proof that a payment requirement was fulfilled on-chain.
+ *
+ * Produced after verification and attached to an {@link ExecutionRecord} once
+ * the execution is accepted. `blockNumber` is optional because receipts may be
+ * observed before a block is mined/finalized.
+ */
 export interface X402Receipt {
   receiptId: string;
   payer: string;
@@ -41,6 +66,14 @@ export interface X402Receipt {
   blockNumber?: number;
 }
 
+/**
+ * Runtime configuration for a metering agent.
+ *
+ * - `settlementThreshold`: minimum accumulated amount (in token base units)
+ *   that triggers an on-chain settlement.
+ * - `timeoutMs`: maximum time in milliseconds to wait for verification or
+ *   settlement before the operation is abandoned.
+ */
 export interface AgentConfig {
   agentId: string;
   accountAddress: string;
@@ -49,6 +82,13 @@ export interface AgentConfig {
   timeoutMs: number;
 }
 
+/**
+ * Record of a single agent execution and its payment state.
+ *
+ * `payloadDigest` is a deterministic digest of the executed payload, used to
+ * correlate the execution with its payment. `receipt` is populated once the
+ * payment has been verified and settled.
+ */
 export interface ExecutionRecord {
   id: string;
   status: ExecutionStatus;
@@ -79,6 +119,20 @@ function isNonEmptyString(value: unknown): value is string {
  * Type guard validating the structural and semantic invariants of an
  * `X402PaymentRequirement`. Guards against malformed or hostile payloads
  * (e.g. zero/negative amounts, expired requirements, chainId mismatch).
+ *
+ * A requirement is valid only when all of the following hold:
+ *
+ * 1. It is a non-null object with `scheme === "x402"`.
+ * 2. `network` is a known {@link X402Network} and `chainId` matches the
+ *    chainId expected for that network.
+ * 3. `payee`, `tokenAddress`, and `nonce` are non-empty strings.
+ * 4. `amount` is a `bigint` strictly greater than `0n`.
+ * 5. `expiry` is a finite number strictly greater than `nowMs`.
+ *
+ * @param requirement - The payment requirement to validate.
+ * @param nowMs - Current time in milliseconds, used to evaluate `expiry`.
+ *   Defaults to `Date.now()`; inject a fixed value in tests for determinism.
+ * @returns `true` when the requirement satisfies every invariant.
  */
 export function isValidPaymentRequirement(
   requirement: X402PaymentRequirement,
@@ -124,6 +178,15 @@ export function isValidPaymentRequirement(
  * Throws a descriptive error when a payment requirement fails validation.
  * Callers should invoke this before trusting a requirement for verification
  * or settlement so malformed inputs fail fast.
+ *
+ * Delegates to {@link isValidPaymentRequirement} using the same `nowMs` clock,
+ * and throws an `Error` whose message includes the offending `scheme`,
+ * `network`, `chainId`, `amount`, and `expiry` values to aid debugging.
+ *
+ * @param requirement - The payment requirement to validate.
+ * @param nowMs - Current time in milliseconds, used to evaluate `expiry`.
+ *   Defaults to `Date.now()`.
+ * @throws {Error} When the requirement is invalid.
  */
 export function assertValidPaymentRequirement(
   requirement: X402PaymentRequirement,
