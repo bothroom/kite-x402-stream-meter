@@ -99,6 +99,12 @@ assert.throws(
   () => engine.processOperation({ action: "agent_inference", receipt: expiredReceipt }),
   /payment receipt expired/i
 );
+
+// Rejects a receipt whose amount falls below the configured settlement threshold
+assert.throws(
+  () => engine.processOperation({ action: "agent_inference", receipt: belowThresholdReceipt }),
+  /below settlement threshold/i
+);
 ```
 
 ---
@@ -106,4 +112,3 @@ assert.throws(
 ## 📄 License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details. Built with ❤️ for the KiteAI Autonomous Economy.
-
